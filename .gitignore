@@ -1,0 +1,16 @@
+**/build/
+**/oh_modules/
+**/.hvigor/
+**/.idea/
+**/.preview/
+.local/
+local.properties
+*.p12
+*.p7b
+*.cer
+*.jks
+*.hap
+*.zip
+delivery/
+**/.cxx/
+**/node_modules/
