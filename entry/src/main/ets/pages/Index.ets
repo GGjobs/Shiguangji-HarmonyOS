@@ -317,7 +317,7 @@ struct Index {
           this.state.compact = v
           this.save()
         })
-    }.padding(14).backgroundColor(Color.White).borderRadius(16)
+    }.width('100%').padding(14).backgroundColor(Color.White).borderRadius(16)
     SectionTitle({ title: '我的收藏', note: '保存在本机' })
     if (!this.state.favorites.length) {
       this.empty('在菜谱详情里点收藏，就能在这里找到它')
