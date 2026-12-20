@@ -29,7 +29,10 @@ export async function fetchTitles(): Promise<string[]> {
     }
     const start = Math.floor(Math.random() * names.length)
     return names.concat(names).slice(start, start + 12)
+  } catch {
+    throw new Error('Recipe service unavailable')
   } finally {
     client.destroy()
   }
 }
+
