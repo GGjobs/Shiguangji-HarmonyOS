@@ -1,15 +1,12 @@
+import { SectionTitle } from '../components/SectionTitle'
+import { RecipeCard } from '../components/RecipeCard'
+import { INK, GREEN, MUTED, ORANGE, MINT, PAPER } from '../common/Theme'
 import { common } from '@kit.AbilityKit'
 import { Food, Kitchen, Purchase, today, normalize, missing, urgent, score, enqueue } from '../model/Kitchen'
 import { recipes, Recipe } from '../model/Recipes'
 import { Storage } from '../repository/Storage'
 import { fetchTitles } from '../service/Online'
 
-const GREEN = '#17624C'
-const INK = '#182E27'
-const MUTED = '#63736A'
-const PAPER = '#F8F8F2'
-const MINT = '#E1EFE3'
-const ORANGE = '#B44A1B'
 const tabs = ['发现', '冰箱', '清单', '我的']
 const categories = ['全部', '主食', '荤菜', '素菜', '快手']
 
@@ -44,7 +41,11 @@ struct Index {
   }
 
   private tip(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message })
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: message })
+    } catch {
+      console.warn('Toast unavailable')
+    }
   }
 
   private save(): void {
@@ -118,36 +119,17 @@ struct Index {
   }
 
   @Builder
-  section(title: string, note: string) {
-    Row() {
-      Text(title).fontColor(INK).fontSize(20).fontWeight(700)
-      Blank()
-      Text(note).fontSize(13).fontColor(MUTED)
-    }.width('100%').margin({ top: 8, bottom: 2 })
-  }
-
-  @Builder
   empty(message: string) {
     Text(message).fontColor(MUTED).fontSize(15).lineHeight(24).textAlign(TextAlign.Center)
       .padding(26).width('100%').backgroundColor(Color.White).borderRadius(18)
   }
 
   @Builder
-  cards(list: Recipe[], ranking: boolean) {
-    ForEach(list, (r: Recipe) => {
-      Row({ space: 14 }) {
-        Image(r.cover).objectFit(ImageFit.Cover).width(this.state.compact ? 70 : 106)
-          .height(this.state.compact ? 68 : 96).borderRadius(14)
-        Column({ space: 7 }) {
-          Text(r.title).fontSize(18).fontWeight(700).fontColor(INK)
-          Text(r.ingredients.join(' · ')).fontSize(13).fontColor(MUTED).maxLines(2)
-          Text(ranking ? '匹配 ' + score(r.ingredients, this.state.foods, this.day) + '%  ·  ' +
-            (urgent(r.ingredients, this.state.foods, this.day) ? '可用临期食材' : r.minutes + ' 分钟') :
-            r.category + '   /   ' + r.minutes + ' 分钟').fontSize(13).fontColor(GREEN).fontWeight(600)
-        }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-        Text(this.state.favorites.includes(r.id) ? '♥' : '›').fontColor(this.state.favorites.includes(r.id) ?
-          ORANGE : MUTED).fontSize(20).margin({ right: 6 })
-      }.padding(10).width('100%').backgroundColor(Color.White).borderRadius(20)
+  cards(mode: string) {
+    ForEach(mode === '配菜' ? this.ranked() : mode === '收藏' ?
+      recipes.filter((r: Recipe) => this.state.favorites.includes(r.id)) :
+      this.filtered().slice(!this.query && this.category === '全部' ? 1 : 0), (r: Recipe) => {
+      RecipeCard({ state: this.$state, recipe: r, day: this.day, ranking: mode === '配菜' })
         .onClick(() => this.nav.pushPathByName('菜谱', r.id))
     }, (r: Recipe) => String(r.id))
   }
@@ -187,7 +169,7 @@ struct Index {
     if (!this.filtered().length) {
       this.empty('没有找到菜谱，试试其他食材或分类')
     }
-    this.cards(this.filtered().slice(!this.query && this.category === '全部' ? 1 : 0), false)
+    this.cards('首页')
   }
 
   @Builder
@@ -202,7 +184,7 @@ struct Index {
           this.save()
         })
     }.width('100%')
-    this.section('主要食材', r.minutes + ' 分钟  ·  匹配 ' + score(r.ingredients, this.state.foods, this.day) + '%')
+    SectionTitle({ title: '主要食材', note: r.minutes + ' 分钟  ·  匹配 ' + score(r.ingredients, this.state.foods, this.day) + '%' })
     Flex({ wrap: FlexWrap.Wrap }) {
       ForEach(r.ingredients, (name: string) => {
         Text((missing([name], this.state.foods, this.day).length ? '缺 ' : '✓ ') + name)
@@ -216,7 +198,7 @@ struct Index {
     } else {
       this.empty('主要食材已备齐，开做前请核对分量')
     }
-    this.section('烹饪步骤', '调料按口味调整')
+    SectionTitle({ title: '烹饪步骤', note: '调料按口味调整' })
     ForEach(r.steps, (s: string, i: number) => {
       Row({ space: 12 }) {
         Text('0' + (i + 1)).fontWeight(700).fontColor(GREEN)
@@ -239,7 +221,7 @@ struct Index {
     }.padding(20).backgroundColor(GREEN).borderRadius(22).width('100%')
     Button('看看现有食材能做什么  →').width('100%').height(46).backgroundColor(MINT).fontColor(GREEN)
       .onClick(() => this.nav.pushPathByName('冰箱配菜', 0))
-    this.section('我的食材', '按到期时间排序')
+    SectionTitle({ title: '我的食材', note: '按到期时间排序' })
     if (!this.state.foods.length) {
       this.empty('冰箱还是空的\n添加食材，或从清单把已购食材放入冰箱')
     }
@@ -266,7 +248,7 @@ struct Index {
 
   @Builder
   form(id: number) {
-    this.section('食材名称', '可点选常用食材')
+    SectionTitle({ title: '食材名称', note: '可点选常用食材' })
     TextInput({ text: this.name, placeholder: '如番茄' }).maxLength(16).enabled(id !== -1)
       .onChange((s: string) => this.name = s)
     if (id !== -1) {
@@ -277,9 +259,9 @@ struct Index {
         })
       }
     }
-    this.section('数量', '含单位')
+    SectionTitle({ title: '数量', note: '含单位' })
     TextInput({ text: this.amount }).maxLength(12).onChange((s: string) => this.amount = s)
-    this.section('距离到期还有几天', '今天到期填 0')
+    SectionTitle({ title: '距离到期还有几天', note: '今天到期填 0' })
     TextInput({ text: this.days }).type(InputType.Number).maxLength(4).onChange((s: string) => this.days = s)
     Text('请按包装标注填写。剩余 3 天以内会标记为临期。').fontColor(MUTED).fontSize(14)
     Button(id > 0 ? '保存修改' : '放入冰箱').height(48).backgroundColor(GREEN).width('100%')
@@ -300,7 +282,7 @@ struct Index {
         }
       })
     }
-    this.section('购物清单', '已买 ' + this.state.cart.filter((p: Purchase) => p.done).length + ' / ' + this.state.cart.length)
+    SectionTitle({ title: '购物清单', note: '已买 ' + this.state.cart.filter((p: Purchase) => p.done).length + ' / ' + this.state.cart.length })
     if (!this.state.cart.length) {
       this.empty('从菜谱一键添加缺料\n买好后勾选，就能办理入库')
     }
@@ -319,12 +301,12 @@ struct Index {
           this.save()
         })
       }.padding(12).backgroundColor(Color.White).borderRadius(16)
-    }, (p: Purchase) => p.name)
+    }, (p: Purchase) => p.name + String(p.done))
   }
 
   @Builder
   mine() {
-    this.section('我的厨房', '食光记 1.0')
+    SectionTitle({ title: '我的厨房', note: '食光记 1.0' })
     Text('食材 ' + this.state.foods.length + '     清单 ' + this.state.cart.length + '     收藏 ' + this.state.favorites.length)
       .width('100%').padding(22).fontColor(GREEN).fontSize(18).backgroundColor(MINT).borderRadius(18)
     Row() {
@@ -336,17 +318,17 @@ struct Index {
           this.save()
         })
     }.padding(14).backgroundColor(Color.White).borderRadius(16)
-    this.section('我的收藏', '保存在本机')
+    SectionTitle({ title: '我的收藏', note: '保存在本机' })
     if (!this.state.favorites.length) {
       this.empty('在菜谱详情里点收藏，就能在这里找到它')
     }
-    this.cards(recipes.filter((r: Recipe) => this.state.favorites.includes(r.id)), false)
+    this.cards('收藏')
     Text('菜品配图与在线灵感来自 HowToCook').fontSize(13).fontColor(MUTED)
   }
 
   @Builder
   online() {
-    this.section('今天吃点什么', 'HowToCook')
+    SectionTitle({ title: '今天吃点什么', note: 'HowToCook' })
     Text('从开放菜谱库抽取 12 道菜名，给下一餐找点灵感。').fontColor(MUTED).fontSize(15)
     Button(this.busy ? '正在请求菜谱…' : this.failed ? '重试' : '换一批').width('100%')
       .backgroundColor(GREEN).enabled(!this.busy).onClick(() => this.sync())
@@ -379,7 +361,7 @@ struct Index {
             } else if (page === '冰箱配菜') {
               Text('按已有食材的种类占比排序，匹配相同时优先消耗临期食材。过期食材不参与匹配。')
                 .lineHeight(23).fontSize(15).padding(16).fontColor(GREEN).backgroundColor(MINT).borderRadius(18)
-              this.cards(this.ranked(), true)
+              this.cards('配菜')
             } else {
               this.online()
             }
