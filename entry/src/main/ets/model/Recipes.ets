@@ -1,6 +1,22 @@
 export class Recipe {
-  constructor(public id: number, public title: string, public category: string,
-    public minutes: number, public ingredients: string[], public steps: string[], public cover: Resource) {}
+  id: number
+  title: string
+  category: string
+  minutes: number
+  ingredients: string[]
+  steps: string[]
+  cover: Resource
+
+  constructor(id: number, title: string, category: string,
+    minutes: number, ingredients: string[], steps: string[], cover: Resource) {
+    this.id = id
+    this.title = title
+    this.category = category
+    this.minutes = minutes
+    this.ingredients = ingredients
+    this.steps = steps
+    this.cover = cover
+  }
 }
 
 export const recipes: Recipe[] = [

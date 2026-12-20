@@ -1,9 +1,25 @@
 export class Food {
-  constructor(public id: number, public name: string, public amount: string, public expiry: number) {}
+  id: number
+  name: string
+  amount: string
+  expiry: number
+
+  constructor(id: number, name: string, amount: string, expiry: number) {
+    this.id = id
+    this.name = name
+    this.amount = amount
+    this.expiry = expiry
+  }
 }
 
 export class Purchase {
-  constructor(public name: string, public done: boolean = false) {}
+  name: string
+  done: boolean
+
+  constructor(name: string, done: boolean = false) {
+    this.name = name
+    this.done = done
+  }
 }
 
 export class Kitchen {
